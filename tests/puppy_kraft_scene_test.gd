@@ -30,6 +30,7 @@ func _test_clock_controls(game: Node, world: World) -> void:
 	world.clock.phase_units = world.clock.DUSK_START - 10
 	game.call("_update_round", Body.STEP, 0.0)
 	_expect((game.get("_callout") as Label).text.contains("head home")
+		and (game.get("_callout") as Label).is_visible_in_tree()
 		and (game.get("_time_caption") as Label).text == "DUSK",
 		"Dusk must warn through the live shell without reusing the persistent save status.")
 	await _capture("dusk")
@@ -64,6 +65,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	print("Scene-test user profile: ", OS.get_user_data_dir())
+	if DisplayServer.get_name() == "headless":
+		get_root().size = Vector2i(1280, 720)
 	var manifest := Game.manifest()
 	_expect(GameCatalog.get_manifest(manifest.id) != null,
 		"The preload-safe manifest must be discovered by the real host catalog.")
@@ -121,9 +124,16 @@ func _run() -> void:
 	var dock := game.get("_dock") as Control
 	var first_steps := dock.get("_first_steps") as Control
 	var prompt := first_steps.get("_prompt") as Label
-	_expect(first_steps.visible and (first_steps.get("_title") as Label).text.contains("1/5")
+	_expect(not first_steps.is_visible_in_tree()
+		and (game.get_node("%HudHelpButton") as Button).is_visible_in_tree(),
+		"Optional lessons start collapsed behind the visible Help control.")
+	(game.get_node("%HudHelpButton") as Button).pressed.emit()
+	for frame in 4:
+		await process_frame
+	_expect(first_steps.is_visible_in_tree() and (first_steps.get("_title") as Label).text.contains("1/5")
 		and world.first_steps.step == Progress.Step.MOVE,
 		"A new world must show its first non-blocking lesson in the real HUD.")
+	await _test_help_layouts(game)
 	var temporary := saves.slot_path(1).get_basename() + ".tmp"
 	var before_skip := world.first_steps.snapshot()
 	var before_file := FileAccess.get_file_as_bytes(saves.slot_path(1))
@@ -137,8 +147,9 @@ func _run() -> void:
 	var hint := game.get_node("%Hint") as Control
 	await process_frame
 	await process_frame
-	_expect(dock.get_global_rect().end.y + 12.0 <= hint.get_global_rect().position.y,
-		"Building and save status must clear the shared controls hint.")
+	_expect(not hint.is_visible_in_tree()
+		and get_root().get_visible_rect().grow(0.5).encloses(dock.get_global_rect()),
+		"Help and save status must fit the screen without reserving the hidden legacy hint.")
 	var view := game.get("_view") as Control
 	var usual_height := view.size.y
 	game.call("_set_capture_inset", 260.0)
@@ -380,6 +391,31 @@ func _run() -> void:
 	_finish()
 
 
+func _test_help_layouts(game: Node) -> void:
+	var old_size := root.size
+	var old_minimum := root.min_size
+	var old_scale: float = _settings.call("get_value", "ui/scale", 1.0)
+	root.min_size = Vector2i.ZERO
+	for dimensions in [Vector2i(390, 844), Vector2i(844, 390)]:
+		root.size = dimensions
+		_settings.call("set_value", "ui/scale", 1.5)
+		for frame in 8:
+			await process_frame
+		var dock := game.get("_dock") as Control
+		var guide := dock.get("_first_steps") as Control
+		var screen := root.get_visible_rect().grow(0.5)
+		_expect(screen.encloses(dock.get_global_rect()),
+			"Expanded First Steps must not widen the dock at %s." % dimensions)
+		for control: Control in [dock.get("_save"), dock.get("_nap"), guide.get("_skip")]:
+			_expect(screen.encloses(control.get_global_rect()),
+				"Save, Home and Skip must remain whole actions at %s." % dimensions)
+	root.size = old_size
+	root.min_size = old_minimum
+	_settings.call("set_value", "ui/scale", old_scale)
+	for frame in 8:
+		await process_frame
+
+
 func _test_sniff_controls(game: Node, world: World) -> void:
 	var before := world.blocks_dug
 	Input.action_press(Options.SNIFF)
@@ -450,8 +486,10 @@ func _test_bark_controls(game: Node, world: World) -> void:
 	Input.action_press(Options.BARK)
 	game.call("_update_round", Body.STEP, 0.0)
 	_expect(world.abilities.charge_level == 1 and ability.text.contains("[1]")
-		and ability.text.contains("Energy 100/100"),
-		"The live Hold key must show numbered charge pips and the real energy budget.")
+		and ability.text.contains("Energy 100/100")
+		and (dock.get("_charge") as Label).is_visible_in_tree()
+		and (dock.get("_charge") as Label).text == "1/3",
+		"The live Hold key must show its numbered charge independently of optional help.")
 	Input.action_release(Options.BARK)
 	game.call("_update_round", Body.STEP, 0.0)
 	_expect(world.abilities.last_level == 1 and world.abilities.emitted_total == 1

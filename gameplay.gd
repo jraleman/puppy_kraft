@@ -88,6 +88,7 @@ func _build_playfield() -> void:
 	_dock.nap_requested.connect(_show_nap)
 	_dock.skip_first_steps_requested.connect(_skip_first_steps)
 	_playfield.add_child(_dock)
+	register_hud_controls(_dock.details, _resize_playfield, false)
 	_dock.hide()
 	_door = DOOR_SCENE.instantiate()
 	_door.create_requested.connect(_create_world)
@@ -112,7 +113,9 @@ func _build_playfield() -> void:
 	_hud.add_child(_quit_dialog)
 	get_viewport().size_changed.connect(_resize_playfield)
 	_hint.resized.connect(_resize_playfield)
-	_dock.minimum_size_changed.connect(_resize_playfield)
+	_callout.resized.connect(_resize_playfield, CONNECT_DEFERRED)
+	_shell_top_bar.resized.connect(_resize_playfield, CONNECT_DEFERRED)
+	_dock.minimum_size_changed.connect(_resize_playfield, CONNECT_DEFERRED)
 	_resize_playfield()
 
 
@@ -217,8 +220,8 @@ func _update_round(delta: float, _time_left: float) -> void:
 	if not _world.clock.caption.is_empty():
 		_callout.text = _world.clock.caption
 	else:
-		_callout.text = "SNIFFING / %d-CELL RANGE" % _world.scent.range_cells if _world.sniffing \
-			else (_world.hint if not _world.hint.is_empty() else "SUNNY MEADOWS / PK1")
+		_callout.text = _world.hint
+	_callout.visible = not _callout.text.is_empty()
 	_view.present(_world, delta)
 	_dock.present(_world, _first_steps_prompt())
 
@@ -468,10 +471,11 @@ func _playfield_bounds() -> Rect2:
 	var bottom := bounds.end.y
 	if _capture_inset > 0.0:
 		bottom = minf(bottom, get_viewport().get_visible_rect().end.y - _capture_inset)
-	if _hint.global_position.y > bounds.position.y:
+	if _hint.is_visible_in_tree() and _hint.global_position.y > bounds.position.y:
 		bottom = minf(bottom, _hint.global_position.y - 32.0)
-	var minimum_height := 1.0 if _capture_inset > 0.0 else 120.0
-	bounds.size.y = maxf(minimum_height, bottom - bounds.position.y - _dock_height())
+	if _dock != null:
+		_dock.fit_height(bottom - bounds.position.y)
+	bounds.size.y = maxf(1.0, bottom - bounds.position.y - _dock_height())
 	return bounds
 
 
@@ -482,15 +486,16 @@ func _set_capture_inset(bottom: float) -> void:
 
 
 func _dock_height() -> float:
-	return maxf(DOCK_HEIGHT, _dock.get_combined_minimum_size().y + 8.0)
+	return _dock.get_combined_minimum_size().y + 8.0 * _shell_hud_unit
 
 
 func _resize_playfield() -> void:
+	_dock.fit_units(_shell_hud_unit)
 	var bounds := _playfield_bounds()
 	_view.position = bounds.position
 	_view.size = bounds.size
-	_dock.position = Vector2(bounds.position.x, bounds.end.y + 8)
-	_dock.size = Vector2(bounds.size.x, _dock_height() - 8)
+	_dock.position = Vector2(bounds.position.x, bounds.end.y + 8 * _shell_hud_unit)
+	_dock.size = Vector2(bounds.size.x, _dock_height() - 8 * _shell_hud_unit)
 
 
 func _round_totals() -> Dictionary:

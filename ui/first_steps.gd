@@ -16,6 +16,7 @@ func _ready() -> void:
 	add_child(row)
 	_title = Label.new()
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.add_theme_font_size_override("font_size", 36)
 	_title.add_theme_color_override("font_color", Color("fff0cc"))
 	row.add_child(_title)
@@ -38,3 +39,11 @@ func present(progress: Progress, prompt: String) -> void:
 		return
 	_title.text = "First Steps %d/5 / %s" % [progress.step + 1, TITLES[progress.step]]
 	_prompt.text = prompt
+
+
+## The optional guide uses physical text sizes just like the live inventory.
+func fit_units(unit: float) -> void:
+	_title.add_theme_font_size_override("font_size", roundi(16 * unit))
+	_prompt.add_theme_font_size_override("font_size", roundi(14 * unit))
+	_skip.add_theme_font_size_override("font_size", roundi(14 * unit))
+	_skip.custom_minimum_size.y = 44 * unit

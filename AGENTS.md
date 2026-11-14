@@ -104,12 +104,11 @@ completed guide/carried-stick diary/clock. It uses Normal
 pace and actual dawn lighting, not an assigned night or fake moon.
 The 43-second take's
 recorder-only `_set_capture_inset` keeps the real HUD above the caption card.
-It may shrink the view below its ordinary minimum to honor that clearance;
+Its bounded Help scroller and measured dock keep the view above that clearance;
 clearing the inset restores normal gameplay layout.
 Never assign poses or edits to fake a take.
-Use the shared capture scene directly: the host PowerShell recorder's fixed
-game list does not yet include this prototype. Re-record only when the visuals
-or captions change.
+Use the shared PowerShell recorder with `-Games puppy_kraft`, or its Bash
+counterpart with `--games puppy_kraft`. Re-record only when visuals or captions change.
 
 On Windows, wait for Godot with
 `Start-Process -NoNewWindow -Wait -PassThru` and check `.ExitCode`.

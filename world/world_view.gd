@@ -17,7 +17,7 @@ const Lighting = preload("res://games/puppy_kraft/sim/lighting.gd")
 const LOAD_RADIUS := Vector2i(3, 2)
 const REMESHES_PER_FRAME := 2
 const CAMERA_FOV := 28.0
-const CAMERA_HEIGHT_CELLS := 24.0
+const CAMERA_HEIGHT_CELLS := 20.0
 
 var reduced_motion := false
 var intense_effects := true
@@ -31,6 +31,8 @@ var _container: SubViewportContainer
 var _stage: Node3D
 var _material: ShaderMaterial
 var _environment: Environment
+var _sky: ProceduralSkyMaterial
+var _sky_daylight := -1.0
 var _stick_material: StandardMaterial3D
 var _target: MeshInstance3D
 var _cracks: MeshInstance3D
@@ -78,8 +80,16 @@ func _ready() -> void:
 	world_viewport.add_child(_stage)
 	var environment := Environment.new()
 	_environment = environment
-	environment.background_mode = Environment.BG_COLOR
+	environment.background_mode = Environment.BG_SKY
 	environment.background_color = Color("bed9d7")
+	_sky = ProceduralSkyMaterial.new()
+	# Temporal dithering would move pixels even with the whole diorama parked.
+	_sky.use_debanding = false
+	_sky.sky_curve = 0.3
+	environment.sky = Sky.new()
+	# Daylight changes live; incremental filtering leaves old reflections settling.
+	environment.sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	environment.sky.sky_material = _sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("d9e6ed")
 	environment.ambient_light_energy = 0.75
@@ -171,15 +181,19 @@ func present(world: World, delta: float = 0.0) -> void:
 		_stick.position = Vector3(world.stick.position.x * Mesher.CELL_METRES,
 			-world.stick.position.y * Mesher.CELL_METRES, 0.34)
 	_stick.rotation.y = PI if world.stick.carried and world.body.facing < 0 else 0.0
-	var ahead := 0.0 if reduced_motion else world.body.facing * 2.5
-	var desired := world.body.position + Vector2(ahead, -3.0)
+	var physical_height := size.y * get_window().size.y / get_viewport_rect().size.y
+	var visible_cells := minf(CAMERA_HEIGHT_CELLS, maxf(12, physical_height / 36))
+	var height_cells := visible_cells / zoom
+	var width_cells := height_cells * size.x / maxf(size.y, 1)
+	var ahead := 0.0 if reduced_motion else world.body.facing * minf(2.5, width_cells * 0.2)
+	var desired := world.body.position + Vector2(ahead, -minf(3, height_cells * 0.22))
 	if not _camera_ready or reduced_motion:
 		_focus = desired
 	else:
 		_focus = _focus.lerp(desired, 1.0 - exp(-delta * 8.0))
 	_camera_ready = true
 	var focus := Vector3(_focus.x * Mesher.CELL_METRES, -_focus.y * Mesher.CELL_METRES, 0)
-	var distance := CAMERA_HEIGHT_CELLS * Mesher.CELL_METRES \
+	var distance := visible_cells * Mesher.CELL_METRES \
 		/ (2.0 * tan(deg_to_rad(CAMERA_FOV * 0.5)) * zoom)
 	camera.position = focus + Vector3(0, distance * 0.12, distance)
 	camera.look_at(focus)
@@ -342,7 +356,13 @@ func _update_lighting(world: World) -> void:
 		_queue_nose_chunks(at)
 	var daylight := world.clock.daylight()
 	_material.set_shader_parameter("daylight", daylight)
-	_environment.background_color = Color("17233f").lerp(Color("bed9d7"), daylight)
+	if not is_equal_approx(_sky_daylight, daylight):
+		_sky_daylight = daylight
+		_environment.background_color = Color("17233f").lerp(Color("bed9d7"), daylight)
+		_sky.sky_top_color = Color("121c35").lerp(Color("8ebebd"), daylight)
+		_sky.sky_horizon_color = Color("384253").lerp(Color("e8e2c6"), daylight)
+		_sky.ground_horizon_color = _sky.sky_horizon_color
+		_sky.ground_bottom_color = Color("20252e").lerp(Color("879886"), daylight)
 	_apply_actor_light(world)
 
 

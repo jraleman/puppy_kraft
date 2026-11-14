@@ -12,7 +12,7 @@ const Chunk = preload("res://games/puppy_kraft/sim/chunk.gd")
 const Progress = preload("res://games/puppy_kraft/sim/first_steps.gd")
 const STEPS: Array[Dictionary] = [
 	{"time": 0.0, "title": "Your pup, your saved world",
-		"body": "Choose a Den Door slot, name and seed. Blank name means Pup; blank seed makes a random meadow. New worlds offer saved First Steps prompts; Skip never locks abilities."},
+		"body": "Choose a slot, name and seed. Help opens saved First Steps prompts; Skip never locks abilities. Blank name means Pup; blank seed makes a random meadow."},
 	{"time": 3.0, "title": "Run, jump and climb",
 		"body": "A and D run, Space jumps, and W and S climb roots or ladders. One-cell tunnels fit. Falls never hurt."},
 	{"time": 10.5, "title": "Dig to gather toy blocks",
@@ -22,9 +22,9 @@ const STEPS: Array[Dictionary] = [
 	{"time": 15.0, "title": "Build with your material bag",
 		"body": "Q and R cycle materials; K places one block. Most blocks need support, and you cannot build through the pup."},
 	{"time": 18.2, "title": "Follow your nose",
-		"body": "Hold L to sniff through walls: zigzags lead to crystal or glow moss, pawprints lead home. Read the strongest-scent caption. Toggle is available in Settings."},
+		"body": "Hold L to sniff through walls: zigzags lead to crystal or glow moss, pawprints lead home. Help has strongest-scent details. Toggle is available in Settings."},
 	{"time": 20.4, "title": "Yip, Woof, Ruff!",
-		"body": "Hold I and release at the numbered pips. Woof costs 3 energy, Ruff costs 8. Strong barks shake leaves; standing still restores energy. Tap to cycle is in Settings."},
+		"body": "Hold I and watch the 1/3, 2/3, 3/3 charge readout. Woof costs 3 energy, Ruff costs 8. Strong barks shake leaves; standing still restores energy. Tap to cycle is in Settings."},
 	{"time": 26.4, "title": "Pick up your starter stick",
 		"body": "E picks up the nearby stick. Press again while stopped to drop it. Drop the stick before digging or building."},
 	{"time": 28.1, "title": "Run, throw, fetch!",
@@ -89,6 +89,10 @@ func update(scene: Node, time: float, _delta: float) -> void:
 	if world == null or not bool(scene.get("_round_active")):
 		_release_controls()
 		return
+	if _once("help_open", time >= 2.2):
+		(scene.get_node("%HudHelpButton") as Button).pressed.emit()
+	if _once("help_close", time >= 3.0):
+		(scene.get_node("%HudHelpButton") as Button).pressed.emit()
 	_done["first_step_%d" % world.first_steps.step] = true
 	var layout := world.grid.generator.layout
 	var wall := layout.bed_cell + Vector2i(-3, 0)

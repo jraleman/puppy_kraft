@@ -22,7 +22,7 @@ world. Blank name means **Pup**; blank seed creates a random world.
 
 ## First Steps
 
-New worlds offer five non-blocking prompts: walk four actual cells, dig a
+Open **Help** to see a new world's five non-blocking prompts: walk four actual cells, dig a
 block, reveal a scent trail, bark, then return to the straw bed and confirm
 **Call it a day**. Only successful actions during the current prompt count.
 The guide uses your current bindings and Hold/Toggle/Tap settings, including
@@ -59,13 +59,18 @@ cause damage.
 The unchanged building bag starts with 12 meadow soil, 8 wood and 12 ladders.
 Q/R still cycle building materials, not a mouth wheel. Camera zoom is available
 in Settings; reduced motion parks the tail and decorative camera look-ahead.
+The translucent inventory strip keeps the material count, energy/charge, Save
+and Home actions. Help opens a bounded scrolling tray for First Steps and longer
+details. Dusk, action refusals and save failures remain visible without it.
+The original bevelled toy pup and day/night gradient use the same world lighting;
+adaptive framing makes the pup clearer without changing collision or reach.
 
 ## Follow your nose
 
 Sniffing drains the world to soft tones while coloured, shaped trails point
 through walls: **zigzags and an ORE diamond** lead to crystal or glow moss;
 **pawprints and HOME** lead to the starting bed; **dots, a twig and STICK** lead
-to your loose toy. The HUD names the strongest scent and its direction,
+to your loose toy. The Help tray names the strongest scent and its direction,
 including back-wall resources. Ordinary grass and building wood do not mask
 these points of interest.
 
@@ -88,7 +93,8 @@ in an arc. Release movement first when you want a drop rather than a throw.
 Solid front terrain, including leaves, blocks pickup and flight; back walls do not.
 Follow the dotted **STICK** scent to retrieve it, even while sniffing.
 
-The mouth HUD shows what you carry and explains refusals. Drop the stick before
+The Help tray shows mouth state and guidance; action refusals also remain in the
+live warning area. Drop the stick before
 digging or placing; taking it home to the bed is allowed. Held, flying and
 settled state all survive saving. There is one persistent toy, no recall,
 despawning or fetch reward. The four-pick mouth wheel, slotted bag and other
@@ -96,7 +102,8 @@ carry items remain future work.
 
 ## Find your bark
 
-Hold **I**, watch the numbered pips, then release: a quick **Yip** reaches four
+Hold **I**, watch the compact **1/3, 2/3, 3/3** charge readout, then release:
+a quick **Yip** reaches four
 cells and is free; **Woof** takes 0.5 seconds, reaches seven cells and costs
 3 energy; **Ruff** takes 1.2 seconds, reaches ten cells and costs 8 energy.
 Ruff starts a one-second bark cooldown. Insufficient energy refuses the chosen
@@ -201,7 +208,7 @@ First Steps checks cover ordered actual actions, blocked/empty inputs,
 frame-partition determinism, partial-progress saves, legacy exemption and
 malformed snapshots. Live checks cover rebound movement and Carry keys,
 immediate mode-specific prompts, pause/reload, saved Skip, and failed Skip/bed
-save rollback. Its real HUD clears the shared footer and recorder card at all
+save rollback. Its real HUD fits with Help closed or open and clears the recorder card at all
 three layouts. The refreshed walkthrough observes every lesson and verifies
 saved completion without assigning progress.
 

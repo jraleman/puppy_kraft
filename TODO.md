@@ -11,10 +11,13 @@ item works **and** its tests pass. Each phase ends with an exit check.
 **Current deliverable:** the playable/saved Milestones 1-2 foundation plus the
 Milestone 3 sniffing, barking, starter-stick, day/night, lighting and First
 Steps slices with basic energy, keyboard and mouse first.
-This is not the entire v1 slice. Thirteen headless game
-suites, the windowed world-view suite and all 15 host suites pass; scene checks
-also run windowed. The desktop profile and remaining manual gates are recorded
-below. Staging and committing remain with the owner.
+This is not the entire v1 slice. There are thirteen headless game suites, a
+windowed world-view suite and fifteen host suites; scene checks also run windowed.
+The presentation refresh preserves exact parked pixels and the bounded remesh/
+lighting queues. The strict 2 ms remesh gate still spikes on the shared desktop,
+including with the prior renderer; its budget and tolerance have not been relaxed.
+The desktop profile and remaining manual gates are recorded below.
+Staging and committing remain with the owner.
 
 ---
 

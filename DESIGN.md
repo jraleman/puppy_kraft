@@ -188,8 +188,9 @@ a wall, empty digs, suppressed/rejected barks and cancelled charges do not
 count. Earlier actions remain available but are not credited retroactively.
 
 The HUD follows current rebound keys and Hold/Toggle/Tap settings immediately.
-It explains active sniff and carried-stick blockers without changing those
-mechanics. Menus and new outings do not reset progress. Skip persists a
+First Steps and detailed sniff/mouth guidance live in the optional Help scroller;
+charge, action refusals, dusk warnings and save failures remain visible without it.
+None of this changes those mechanics. Menus and new outings do not reset progress. Skip persists a
 dismissal without changing terrain, inventory or ability access. Failed Skip
 and final-bed writes restore progress; the last prompt completes only after
 the outing is saved successfully. This slice grants no rewards or tricks and

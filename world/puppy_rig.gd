@@ -1,6 +1,6 @@
 extends Node3D
 
-## Original box-and-ears grey box; its pose is cosmetic and never a collision source.
+## Original soft-edged toy puppy; its silhouette never becomes a collision source.
 
 const Body = preload("res://games/puppy_kraft/sim/puppy_body.gd")
 const Builder = preload("res://games/puppy_kraft/world/mesh_builder.gd")
@@ -15,24 +15,35 @@ var _nose_glow: MeshInstance3D
 
 func _ready() -> void:
 	var builder := Builder.new()
-	var fur := Color("d8af82")
-	var cream := Color("f3dfb8")
-	var dark := Color("4c3c36")
-	builder.box(Vector3(-0.035, 0.015, 0), Vector3(0.33, 0.22, 0.23), fur)
-	builder.box(Vector3(0.15, 0.105, 0), Vector3(0.18, 0.18, 0.22), cream)
-	builder.box(Vector3(0.255, 0.075, 0), Vector3(0.07, 0.07, 0.12), cream)
-	builder.box(Vector3(0.29, 0.085, 0), Vector3(0.035, 0.04, 0.07), dark)
+	var fur := Color("d9b283")
+	var cream := Color("fff0d4")
+	var dark := Color("423e3b")
+	builder.soft_box(Vector3(-0.035, 0.015, 0), Vector3(0.35, 0.24, 0.25), 0.07, fur)
+	builder.soft_box(Vector3(0.15, 0.11, 0), Vector3(0.21, 0.22, 0.25), 0.06, cream)
+	builder.soft_box(Vector3(0.245, 0.075, 0), Vector3(0.10, 0.09, 0.17), 0.03, cream)
+	builder.soft_box(Vector3(0.292, 0.087, 0), Vector3(0.045, 0.045, 0.09), 0.018, dark)
 	for side: float in [-1.0, 1.0]:
-		builder.box(Vector3(0.12, 0.12, side * 0.12), Vector3(0.075, 0.20, 0.035), fur)
-		builder.box(Vector3(0.205, 0.14, side * 0.116), Vector3(0.026, 0.033, 0.018), dark)
+		builder.soft_box(Vector3(0.105, 0.13, side * 0.13),
+			Vector3(0.10, 0.22, 0.06), 0.025, Color("997354"))
+		builder.soft_box(Vector3(0.207, 0.155, side * 0.12),
+			Vector3(0.043, 0.051, 0.025), 0.01, dark)
+		builder.soft_box(Vector3(0.218, 0.168, side * 0.135),
+			Vector3(0.011, 0.013, 0.009), 0.003, Color.WHITE)
+		builder.soft_box(Vector3(0.197, 0.192, side * 0.119),
+			Vector3(0.049, 0.017, 0.02), 0.006, fur)
 		for leg: float in [-0.135, 0.09]:
-			builder.box(Vector3(leg, -0.125, side * 0.085),
-				Vector3(0.07, 0.15, 0.075), cream)
-	builder.box(Vector3(0.075, 0.015, 0), Vector3(0.035, 0.22, 0.25), Color("ce776c"))
+			builder.soft_box(Vector3(leg, -0.125, side * 0.085),
+				Vector3(0.08, 0.15, 0.085), 0.025, cream)
+			builder.soft_box(Vector3(leg + 0.015, -0.18, side * 0.085),
+				Vector3(0.105, 0.06, 0.09), 0.022, cream)
+	builder.soft_box(Vector3(0.075, 0.015, 0), Vector3(0.04, 0.23, 0.26),
+		0.018, Color("639b9b"))
+	builder.soft_box(Vector3(0.09, -0.065, 0.135), Vector3(0.04, 0.045, 0.018),
+		0.007, Color("e1c385"))
 	var material := StandardMaterial3D.new()
 	_material = material
 	material.vertex_color_use_as_albedo = true
-	material.roughness = 1.0
+	material.roughness = 0.82
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = builder.finish()
 	mesh.material_override = material
@@ -41,7 +52,8 @@ func _ready() -> void:
 	_tail.position = Vector3(-0.20, 0.055, 0)
 	add_child(_tail)
 	var tail_builder := Builder.new()
-	tail_builder.box(Vector3(-0.04, 0.04, 0), Vector3(0.07, 0.16, 0.06), cream)
+	tail_builder.soft_box(Vector3(-0.04, 0.04, 0), Vector3(0.07, 0.16, 0.075), 0.025, fur)
+	tail_builder.soft_box(Vector3(-0.065, 0.11, 0), Vector3(0.08, 0.065, 0.075), 0.025, cream)
 	var tail_mesh := MeshInstance3D.new()
 	tail_mesh.mesh = tail_builder.finish()
 	tail_mesh.material_override = material
