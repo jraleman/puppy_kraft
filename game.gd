@@ -22,6 +22,8 @@ static func manifest() -> GameManifest:
 	game.control_bindings = Options.CONTROL_BINDINGS
 	game.save_files = Options.SAVE_FILES
 	game.stats_url = "https://deskcansaw.com"
+	game.theme = GameTheme.studio_default()
+	game.theme.cover_texture_path = "res://games/puppy_kraft/assets/cover.png"
 	game.copy = {
 		"single_player_description": "Explore, dig and build in a saved meadow prototype.",
 		"player_one_control_description": "Run, jump, climb, sniff, bark, fetch, dig and build.",
