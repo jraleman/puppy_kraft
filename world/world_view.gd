@@ -14,6 +14,7 @@ const BarkRings = preload("res://games/puppy_kraft/world/bark_rings.gd")
 const SNIFF_SHADER = preload("res://games/puppy_kraft/world/sniff_vision.gdshader")
 const LIGHT_SHADER = preload("res://games/puppy_kraft/world/terrain_lighting.gdshader")
 const Lighting = preload("res://games/puppy_kraft/sim/lighting.gd")
+const Meadow = preload("res://games/puppy_kraft/sim/world_gen/layout.gd")
 const LOAD_RADIUS := Vector2i(3, 2)
 const REMESHES_PER_FRAME := 2
 const CAMERA_FOV := 28.0
@@ -33,6 +34,7 @@ var _material: ShaderMaterial
 var _environment: Environment
 var _sky: ProceduralSkyMaterial
 var _sky_daylight := -1.0
+var _hills_paint: StandardMaterial3D
 var _stick_material: StandardMaterial3D
 var _target: MeshInstance3D
 var _cracks: MeshInstance3D
@@ -113,6 +115,7 @@ func _ready() -> void:
 	camera.far = 200.0
 	camera.current = true
 	_stage.add_child(camera)
+	_build_meadow_horizon()
 	puppy = Puppy.new()
 	_stage.add_child(puppy)
 	_build_stick()
@@ -172,7 +175,7 @@ func present(world: World, delta: float = 0.0) -> void:
 			bark_rings.clear()
 		return
 	puppy.reduced_motion = reduced_motion
-	puppy.present(world.body, delta)
+	puppy.present(world.body, delta, world.sniffing)
 	_update_lighting(world)
 	_stick.show()
 	if world.stick.carried:
@@ -299,8 +302,68 @@ func _tile_texture() -> ImageTexture:
 	for pixel in 32:
 		image.set_pixel(0, pixel, Color("c9c4b9"))
 		image.set_pixel(pixel, 0, Color("c9c4b9"))
+	# Stamp a shallow bevel and a few broad chips once. Chunk geometry and the
+	# packed sky/local light channels stay identical in a meadow and a dark cave.
+	image.fill_rect(Rect2i(1, 1, 30, 2), Color("faf9f4"))
+	image.fill_rect(Rect2i(1, 3, 2, 27), Color("f5f4ee"))
+	image.fill_rect(Rect2i(2, 29, 28, 2), Color("deddd4"))
+	image.fill_rect(Rect2i(30, 3, 2, 26), Color("e7e5de"))
+	for chip: Rect2i in [Rect2i(6, 9, 5, 2), Rect2i(9, 8, 3, 1),
+			Rect2i(20, 21, 4, 2), Rect2i(18, 20, 3, 1)]:
+		image.fill_rect(chip, Color("e4e4db"))
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
+
+
+## A single cut-paper skyline behind both block layers. It never loads a chunk.
+func _build_meadow_horizon() -> void:
+	var hills := Builder.new()
+	var end := ceili(Meadow.WIDTH * Mesher.CELL_METRES) + 50
+	for layer in 2:
+		var z := -13.0 + layer * 4.0
+		var paint := Color("8faaa6") if layer == 0 else Color("78968a")
+		var last := Vector3.ZERO
+		for x in range(-50, end, 2):
+			var height := 1.3 + 1.1 * sin(x * 0.14 + layer) + 0.44 * sin(x * 0.37)
+			var top := Vector3(x, height + (1 - layer) * 1.7, z)
+			if x > -50:
+				hills.quad(Vector3(last.x, -8, z), Vector3(x, -8, z), top, last, paint)
+			if layer == 1 and posmod(x, 14) == 2:
+				for tree in 3:
+					var base := top + Vector3(tree * 0.61, -0.54, -0.08)
+					var peak := base + Vector3.UP * (1.12 + tree % 2 * 0.67)
+					hills.quad(base - Vector3.RIGHT * 0.66, base + Vector3.RIGHT * 0.66,
+						peak + Vector3.RIGHT * 0.055, peak - Vector3.RIGHT * 0.055, paint)
+			last = top
+	_meadow_water_tower(hills, Vector3(Meadow.WIDTH * 0.5 * Mesher.CELL_METRES - 1.2, 0, -10))
+	_hills_paint = StandardMaterial3D.new()
+	_hills_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hills_paint.vertex_color_use_as_albedo = true
+	var horizon := MeshInstance3D.new()
+	horizon.name = "MeadowHorizon"
+	horizon.position.y = -Meadow.SURFACE_ROW * Mesher.CELL_METRES
+	horizon.mesh = hills.finish()
+	horizon.material_override = _hills_paint
+	horizon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_stage.add_child(horizon)
+
+
+func _meadow_water_tower(hills: Builder, at: Vector3) -> void:
+	# Part of the distant ridge, not a structure, a block or a new chunk.
+	var steel := Color("697f7c")
+	var slate := Color("728e88")
+	for side: float in [-1, 1]:
+		hills.quad(at + Vector3(side * 1.04 - 0.055, -3, 0),
+			at + Vector3(side * 1.04 + 0.055, -3, 0), at + Vector3(side * 0.56 + 0.055, 3.55, 0),
+			at + Vector3(side * 0.56 - 0.055, 3.55, 0), steel)
+		hills.quad(at + Vector3(side * 0.74 - 0.055, 1.55, 0),
+			at + Vector3(side * 0.74 + 0.055, 1.55, 0), at + Vector3(-side * 0.58 + 0.055, 3.33, 0),
+			at + Vector3(-side * 0.58 - 0.055, 3.33, 0), steel)
+	hills.box(at + Vector3.UP * 3.92, Vector3(1.97, 1.12, 0.32), slate)
+	for y: float in [3.42, 4.40]:
+		hills.box(at + Vector3.UP * y, Vector3(2.04, 0.11, 0.35), steel)
+	hills.quad(at + Vector3(-1.13, 4.45, 0.19), at + Vector3(1.13, 4.45, 0.19),
+		at + Vector3(0.13, 5.02, 0.19), at + Vector3(-0.13, 5.02, 0.19), steel)
 
 
 func _resize_viewport() -> void:
@@ -330,10 +393,14 @@ func _build_marker() -> void:
 
 func _build_stick() -> void:
 	var builder := Builder.new()
-	builder.box(Vector3.ZERO, Vector3(0.35, 0.06, 0.055), Color("a96d44"))
+	builder.soft_box(Vector3.ZERO, Vector3(0.35, 0.06, 0.055), 0.012, Color("a96d44"))
 	for end: float in [-0.16, 0.16]:
 		builder.box(Vector3(end, 0, 0.002), Vector3(0.03, 0.062, 0.057), Color("edc592"))
 	builder.box(Vector3(0.065, 0.035, 0), Vector3(0.06, 0.04, 0.045), Color("b98554"))
+	builder.box(Vector3(0.044, 0.064, 0), Vector3(0.039, 0.031, 0.038), Color("d7a568"))
+	for wrap in 3:
+		builder.box(Vector3(-0.072 + wrap * 0.025, 0, 0),
+			Vector3(0.016, 0.072, 0.069), Color("74a393"))
 	var material := StandardMaterial3D.new()
 	_stick_material = material
 	material.vertex_color_use_as_albedo = true
@@ -358,6 +425,7 @@ func _update_lighting(world: World) -> void:
 	_material.set_shader_parameter("daylight", daylight)
 	if not is_equal_approx(_sky_daylight, daylight):
 		_sky_daylight = daylight
+		_hills_paint.albedo_color = Color("4b5867").lerp(Color.WHITE, daylight)
 		_environment.background_color = Color("17233f").lerp(Color("bed9d7"), daylight)
 		_sky.sky_top_color = Color("121c35").lerp(Color("8ebebd"), daylight)
 		_sky.sky_horizon_color = Color("384253").lerp(Color("e8e2c6"), daylight)
